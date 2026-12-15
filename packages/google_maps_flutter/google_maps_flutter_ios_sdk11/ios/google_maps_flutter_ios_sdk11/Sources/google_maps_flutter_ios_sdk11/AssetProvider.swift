@@ -8,7 +8,7 @@ import UIKit
 ///
 /// This is used to allow testing with mock assets without mocking the entire
 /// Flutter plugin registrar and UIImage class.
-protocol AssetProvider {
+@MainActor protocol AssetProvider {
   /// Returns the key for the given asset.
   ///
   /// Wraps the FlutterPluginRegistrar method of the same name.

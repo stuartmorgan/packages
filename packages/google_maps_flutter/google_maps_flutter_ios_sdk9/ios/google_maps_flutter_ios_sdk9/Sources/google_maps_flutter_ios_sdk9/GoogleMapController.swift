@@ -55,7 +55,10 @@ class DefaultAssetProvider: AssetProvider {
   }
 }
 
-public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformView {
+@MainActor
+public class GoogleMapController: NSObject, @preconcurrency FlutterPlatformView,
+  @preconcurrency GMSMapViewDelegate
+{
   /// The Google Maps SDK map view managed by this controller.
   let mapView: GMSMapView
   /// The Pigeon callback API implementation, used to send events to the Dart side.
@@ -248,15 +251,25 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     if isObservingFrame {
       mapView.removeObserver(self, forKeyPath: "frame")
     }
-    MapsApiSetup.setUp(
-      binaryMessenger: callHandler.messenger,
-      api: nil,
-      messageChannelSuffix: callHandler.pigeonSuffix
-    )
-    MapsInspectorApiSetup.setUp(
-      binaryMessenger: inspector.messenger,
-      api: nil,
-      messageChannelSuffix: inspector.pigeonSuffix)
+
+    let mainHandler = callHandler
+    let inspectorHandler = inspector
+    // Unregistering can only happen on the main thread, so do so conditionally on the
+    // messenger still being present when the async code runs; if it's not, then the
+    // engine has shut down, and there is no need to remove handlers.
+    Task { @MainActor in
+      if let messenger = mainHandler.messenger {
+        MapsApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: mainHandler.pigeonSuffix
+        )
+        MapsInspectorApiSetup.setUp(
+          binaryMessenger: messenger,
+          api: nil,
+          messageChannelSuffix: inspectorHandler.pigeonSuffix)
+      }
+    }
   }
 
   public func view() -> UIView {
@@ -274,18 +287,21 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
       gmsMapView == mapView,
       keyPath == "frame"
     {
-      let bounds = mapView.bounds
-      if bounds.equalTo(.zero) {
-        // The workaround is to fix an issue that the camera location is not current when
-        // the size of the map is zero at initialization.
-        // So We only care about the size of the `self.mapView`, ignore the frame changes when the
-        // size is zero.
-        return
+      // The map view frame can only change on the main thread.
+      MainActor.assumeIsolated {
+        let bounds = mapView.bounds
+        if bounds.equalTo(.zero) {
+          // The workaround is to fix an issue that the camera location is not current when
+          // the size of the map is zero at initialization.
+          // So We only care about the size of the `self.mapView`, ignore the frame changes when the
+          // size is zero.
+          return
+        }
+        // We only observe the frame for initial setup.
+        isObservingFrame = false
+        mapView.removeObserver(self, forKeyPath: "frame")
+        mapView.moveCamera(GMSCameraUpdate.setCamera(mapView.camera))
       }
-      // We only observe the frame for initial setup.
-      isObservingFrame = false
-      mapView.removeObserver(self, forKeyPath: "frame")
-      mapView.moveCamera(GMSCameraUpdate.setCamera(mapView.camera))
     } else {
       super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
     }
@@ -379,7 +395,8 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
 
   public func mapView(_ mapView: GMSMapView, didBeginDragging marker: GMSMarker) {
     if let markerId = markerIdentifierFromMarker(marker) {
-      markersController.didStartDraggingMarker(withIdentifier: markerId, location: marker.position)
+      markersController.didStartDraggingMarker(
+        withIdentifier: markerId, location: marker.position)
     }
   }
 
@@ -433,7 +450,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
     }
   }
 
-  func interpretMapConfiguration(_ config: PlatformMapConfiguration) {
+  @MainActor func interpretMapConfiguration(_ config: PlatformMapConfiguration) {
     // Any changes here must also be made to the `init` method above. See the comment there for
     // details.
     let (styleUpdateAttempted, errorString) = GoogleMapController.updateMapView(
@@ -451,7 +468,7 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   /// Returns a boolean indicating whether a style update was attempted, and an error string
   /// describing any error interpreting the style in `config`. If the boolean is true, the error
   /// string should be stored in `styleError` for later access.
-  static func updateMapView(
+  @MainActor static func updateMapView(
     _ mapView: GMSMapView, fromConfiguration config: PlatformMapConfiguration
   ) -> (Bool, String?) {
     if let cameraTargetBounds = config.cameraTargetBounds {
@@ -518,9 +535,11 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   }
 }
 
-class MapCallHandler: MapsApi {
+// @preconcurrency is a temporary workaround for https://github.com/flutter/flutter/issues/194655.
+// Non-async Pigeon HostApi methods are, in practice, called on the main thread when not using FFI.
+@MainActor class MapCallHandler: @preconcurrency MapsApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
   var transactionWrapper: MapAnimationCATransactionProtocol
 
@@ -750,9 +769,11 @@ class MapCallHandler: MapsApi {
   }
 }
 
-class MapInspector: MapsInspectorApi {
+// @preconcurrency is a temporary workaround for https://github.com/flutter/flutter/issues/194655.
+// Non-async Pigeon HostApi methods are, in practice, called on the main thread when not using FFI.
+@MainActor class MapInspector: @preconcurrency MapsInspectorApi {
   weak var controller: GoogleMapController?
-  let messenger: FlutterBinaryMessenger
+  weak var messenger: FlutterBinaryMessenger?
   let pigeonSuffix: String
 
   init(

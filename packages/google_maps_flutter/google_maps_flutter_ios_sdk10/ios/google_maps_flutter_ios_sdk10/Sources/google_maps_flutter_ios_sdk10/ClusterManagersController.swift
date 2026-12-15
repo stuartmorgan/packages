@@ -7,7 +7,7 @@ import GoogleMaps
 import GoogleMapsUtils
 
 /// A controller that manages all of the cluster managers on a map.
-class ClusterManagersController {
+@MainActor class ClusterManagersController {
   private var clusterManagerIdentifierToManagers: [String: GMUClusterManager] = [:]
   private weak var eventDelegate: MapEventDelegate?
   private weak var mapView: GMSMapView?

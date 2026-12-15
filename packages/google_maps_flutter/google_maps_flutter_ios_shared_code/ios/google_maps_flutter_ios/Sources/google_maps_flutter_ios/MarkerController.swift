@@ -7,7 +7,7 @@ import GoogleMaps
 import UIKit
 
 /// Defines marker controllable by Flutter.
-class MarkerController {
+@MainActor class MarkerController {
   let marker: GMSMarker
   private weak var mapView: GMSMapView?
   private(set) var consumeTapEvents: Bool = false
@@ -111,7 +111,7 @@ class MarkerController {
 }
 
 /// Controller of multiple markers on the map.
-class MarkersController {
+@MainActor class MarkersController {
   private(set) var markerIdentifierToController: [String: MarkerController] = [:]
   private weak var eventDelegate: MapEventDelegate?
   private weak var clusterManagersController: ClusterManagersController?

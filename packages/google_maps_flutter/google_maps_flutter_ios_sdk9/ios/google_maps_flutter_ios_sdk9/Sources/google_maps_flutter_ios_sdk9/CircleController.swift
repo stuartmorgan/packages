@@ -5,7 +5,7 @@
 import GoogleMaps
 
 /// Defines circle controllable by Flutter.
-class CircleController {
+@MainActor class CircleController {
   let circle: GMSCircle
   private weak var mapView: GMSMapView?
 
@@ -48,7 +48,7 @@ class CircleController {
   }
 }
 
-class CirclesController {
+@MainActor class CirclesController {
   private weak var eventDelegate: MapEventDelegate?
   private weak var mapView: GMSMapView?
   private var circleIdToController: [String: CircleController] = [:]

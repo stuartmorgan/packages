@@ -5,7 +5,7 @@
 import GoogleMaps
 
 /// Defines polyline controllable by Flutter.
-class PolylineController {
+@MainActor class PolylineController {
   let polyline: GMSPolyline
   private weak var mapView: GMSMapView?
 
@@ -56,7 +56,7 @@ class PolylineController {
   }
 }
 
-class PolylinesController {
+@MainActor class PolylinesController {
   private var polylineIdentifierToController: [String: PolylineController] = [:]
   private weak var eventDelegate: MapEventDelegate?
   private weak var mapView: GMSMapView?

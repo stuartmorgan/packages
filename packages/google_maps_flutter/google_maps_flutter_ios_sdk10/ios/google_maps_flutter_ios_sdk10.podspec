@@ -23,7 +23,7 @@ Downloaded by pub (not CocoaPods).
   s.platform = :ios, '16.0'
   # "Google-Maps-iOS-Utils" is static and contains Swift classes.
   # Find the Swift runtime when these plugins are built as libraries without `use_frameworks!`
-  s.swift_version = '5.9'
+  s.swift_version = '6.0'
   s.xcconfig = {
     'LIBRARY_SEARCH_PATHS' => '$(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)/ $(SDKROOT)/usr/lib/swift',
     'LD_RUNPATH_SEARCH_PATHS' => '/usr/lib/swift',

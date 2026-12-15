@@ -15,13 +15,17 @@ class GoogleMapFactory: NSObject, FlutterPlatformViewFactory {
   func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?)
     -> any FlutterPlatformView
   {
-    // Precache shared map services, if needed. Initializing this prepares GMSServices
-    // on a background thread controlled by the GoogleMaps framework.
-    _ = GoogleMapFactory.sharedMapServices
+    // Work around the lack of actor annotations on FlutterPlatformViewFactory.
+    MainActor.assumeIsolated {
+      // Precache shared map services, if needed. Initializing this prepares GMSServices
+      // on a background thread controlled by the GoogleMaps framework.
+      _ = GoogleMapFactory.sharedMapServices
 
-    return GoogleMapController(
-      frame: frame, viewIdentifier: viewId,
-      creationParameters: args as! PlatformMapViewCreationParams, registrar: registrar!)
+      let controller = GoogleMapController(
+        frame: frame, viewIdentifier: viewId,
+        creationParameters: args as! PlatformMapViewCreationParams, registrar: registrar!)
+      return MapPlatformView(controller: controller)
+    }
   }
 
   func createArgsCodec() -> any FlutterMessageCodec & NSObjectProtocol {

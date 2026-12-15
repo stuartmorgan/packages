@@ -7,7 +7,7 @@ import GoogleMapsUtils
 import UIKit
 
 /// Controller of a single ground overlay on the map.
-class GroundOverlayController {
+@MainActor class GroundOverlayController {
   let groundOverlay: GMSGroundOverlay
   private weak var mapView: GMSMapView?
   let createdWithBounds: Bool
@@ -97,7 +97,7 @@ class GroundOverlayController {
 }
 
 /// Controller of multiple ground overlays on the map.
-class GroundOverlaysController {
+@MainActor class GroundOverlaysController {
   private var groundOverlayControllerByIdentifier: [String: GroundOverlayController] = [:]
   private weak var eventDelegate: MapEventDelegate?
   private let assetProvider: AssetProvider

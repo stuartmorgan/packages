@@ -6,7 +6,7 @@ import GoogleMaps
 import GoogleMapsUtils
 
 /// Controller of a single Heatmap on the map.
-class HeatmapController {
+@MainActor class HeatmapController {
   let heatmapTileLayer: GMUHeatmapTileLayer
   private weak var mapView: GMSMapView?
 
@@ -54,7 +54,7 @@ class HeatmapController {
 }
 
 /// Controller of multiple Heatmaps on the map.
-class HeatmapsController {
+@MainActor class HeatmapsController {
   private var heatmapIdToController: [String: HeatmapController] = [:]
   private weak var mapView: GMSMapView?
 

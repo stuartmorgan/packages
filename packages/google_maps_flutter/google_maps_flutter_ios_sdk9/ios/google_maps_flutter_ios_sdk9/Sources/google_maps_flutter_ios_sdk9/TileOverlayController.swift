@@ -16,7 +16,7 @@ protocol TileProviderDelegate: AnyObject {
 }
 
 /// Controller of a single tile overlay on the map.
-class TileOverlayController {
+@MainActor class TileOverlayController {
   let layer: GMSTileLayer
   private weak var mapView: GMSMapView?
 
@@ -75,7 +75,7 @@ class TileProviderController: GMSTileLayer {
     super.init()
   }
 
-  func handleResultTile(_ tile: UIImage?) -> UIImage? {
+  @MainActor func handleResultTile(_ tile: UIImage?) -> UIImage? {
     guard let tile = tile, let imageRef = tile.cgImage else {
       return tile
     }
@@ -136,7 +136,7 @@ class TileProviderController: GMSTileLayer {
 }
 
 /// Controller of multiple tile overlays on the map.
-class TileOverlaysController {
+@MainActor class TileOverlaysController {
   private var tileOverlayIdentifierToController: [String: TileOverlayController] = [:]
   private weak var tileProviderDelegate: TileProviderDelegate?
   private weak var mapView: GMSMapView?

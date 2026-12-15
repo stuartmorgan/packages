@@ -8,7 +8,7 @@ import UIKit
 
 extension PlatformBitmap {
   /// Creates a UIImage from the Pigeon bitmap representation, suitable for use as a marker icon.
-  func createIcon(
+  @MainActor func createIcon(
     assetProvider: AssetProvider,
     screenScale: CGFloat
   ) -> UIImage? {

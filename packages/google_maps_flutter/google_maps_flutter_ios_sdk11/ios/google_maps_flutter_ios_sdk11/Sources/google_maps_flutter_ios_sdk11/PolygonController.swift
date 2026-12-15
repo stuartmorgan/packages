@@ -5,7 +5,7 @@
 import GoogleMaps
 
 /// Defines polygon controllable by Flutter.
-class PolygonController {
+@MainActor class PolygonController {
   let polygon: GMSPolygon
   private weak var mapView: GMSMapView?
 
@@ -51,7 +51,7 @@ class PolygonController {
   }
 }
 
-class PolygonsController {
+@MainActor class PolygonsController {
   private var polygonIdentifierToController: [String: PolygonController] = [:]
   private weak var eventDelegate: MapEventDelegate?
   private weak var mapView: GMSMapView?
