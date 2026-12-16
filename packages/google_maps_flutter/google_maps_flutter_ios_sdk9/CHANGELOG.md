@@ -1,3 +1,7 @@
+## 2.19.3
+
+* Fixes simulator crashes when a map with clustered markers is released off the main thread, by releasing cluster managers on the main thread.
+
 ## 2.19.2
 
 * Explicitly ignores errors when sending map events to Dart.

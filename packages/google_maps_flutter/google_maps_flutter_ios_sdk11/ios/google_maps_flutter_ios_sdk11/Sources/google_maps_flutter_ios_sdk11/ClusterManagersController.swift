@@ -17,6 +17,17 @@ class ClusterManagersController {
     self.eventDelegate = eventDelegate
   }
 
+  deinit {
+    // GMUClusterManager's destructor removes its markers from the map, which the Google Maps
+    // SDK only allows on the main thread. This object can be released on any thread, so hand the
+    // only remaining references to a box that is emptied on the main thread. No local variable may
+    // keep a manager alive here, or it could end up being the last owner on this thread.
+    if clusterManagerIdentifierToManagers.isEmpty || Thread.isMainThread { return }
+    let box = MainThreadReleaseBox(Array(clusterManagerIdentifierToManagers.values))
+    clusterManagerIdentifierToManagers.removeAll()
+    Task { @MainActor in box.release() }
+  }
+
   func add(_ clusterManagersToAdd: [PlatformClusterManager]) {
     for clusterManager in clusterManagersToAdd {
       addClusterManager(clusterManager.identifier)
@@ -85,4 +96,11 @@ class ClusterManagersController {
     }
     return nil
   }
+}
+
+/// Holds objects that must be released on the main thread.
+private final class MainThreadReleaseBox: @unchecked Sendable {
+  private var objects: [AnyObject]?
+  init(_ objects: [AnyObject]) { self.objects = objects }
+  @MainActor func release() { objects = nil }
 }
